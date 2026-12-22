@@ -1,0 +1,30 @@
+# Checks that every release note has the name and sections the site expects.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Release notes
+        run: |
+          status=0
+          for f in changelog/*.md; do
+            name=$(basename "$f" .md)
+            [[ $name =~ ^[0-9]+\.[0-9]+-[0-9]{8}$ ]] || { echo "::error file=$f::name must be <version>.md, e.g. 24.0-20261216.md"; status=1; }
+            for h in "## Downloads" "## Build"; do
+              grep -q "^$h" "$f" || { echo "::error file=$f::missing a '$h' section"; status=1; }
+            done
+          done
+          exit $status
